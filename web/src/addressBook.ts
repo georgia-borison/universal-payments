@@ -9,6 +9,7 @@ const TESTNET_CONTACTS: { name: string; address: Address }[] = [
   { name: 'Georgia', address: '0x33039d3D96724210DF64009F0dCCc1055c44522e' },
   { name: 'Stefano', address: '0x7f0991a02F7BF826F51546023cB2980D901DcB17' },
   { name: 'Daniel', address: '0xAF18232Ba591Ba9EB8ef179B3869565A50b56790' },
+  { name: 'Matt', address: '0x220806AB1631CA89634dD369AFDb4BBafE830998' },
 ]
 
 export const CONTACTS = isLocal ? DEV_ACCOUNTS : TESTNET_CONTACTS
