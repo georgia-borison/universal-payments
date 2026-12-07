@@ -94,41 +94,83 @@ scripts/sync-web.mjs  Copies ABIs and addresses from contracts/ into web/
 
 ## Run it locally
 
-**You need:** Node.js 22.13+ and [Foundry](https://getfoundry.sh) (`forge`, `anvil`, `cast`). On Windows, use Git Bash for the commands below.
+**You need:** Node.js 22.13+ and [Foundry](https://getfoundry.sh) (`forge`, `anvil`, `cast`).
 
-```bash
-# 1. Run the contract tests
-cd contracts
-forge test
+The commands below are for **Windows PowerShell**, run from the repo folder (`universal-payments`). Git Bash versions are at the end of this section.
+
+**One-time setup on Windows:** the Foundry installer puts its tools in `%USERPROFILE%\.foundry\bin` but doesn't add that folder to your PATH. If PowerShell says `anvil` or `forge` "is not recognized", run this once, then close and reopen the terminal:
+
+```powershell
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\.foundry\bin", "User")
+```
+
+Install the web app's packages (once, and again after pulling changes that touch `web/package.json`):
+
+```powershell
+npm --prefix web install
+```
+
+Run the contract tests:
+
+```powershell
+Set-Location contracts; forge test; Set-Location ..
 ```
 
 ### Rehearsal mode (no MetaMask, no test ETH)
 
-This runs a private local blockchain with four built-in test accounts (Admin, Approver 2, Alice, Bob). Use it to practise the demo. Switch accounts with the picker in the top-right corner.
+This runs a private blockchain on your laptop with four built-in test accounts (Admin, Approver 2, Alice, Bob). Use it to practise the demo. Switch accounts with the picker in the top-right corner of the app.
+
+**Terminal 1:** start the local chain, which mines a block every second. Leave it running.
+
+```powershell
+anvil --block-time 1
+```
+
+**Terminal 2:** deploy the contracts to that chain, copy their ABIs and addresses into the web app, and start the app.
+
+```powershell
+Set-Location contracts; forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266; Set-Location ..; node scripts/sync-web.mjs; npm --prefix web run dev:local
+```
+
+Open http://localhost:5173.
+
+- Stopping `anvil`, or restarting your computer, wipes the local chain. Next time, run both terminals again. The deploy step puts the contracts back at the same addresses.
+- If `anvil` says the address is already in use, a chain is already running. Skip Terminal 1.
+- If the app says port 5173 is in use, the app is already running. Just open the link.
+
+### Testnet mode (real Arbitrum Sepolia, MetaMask)
+
+```powershell
+npm --prefix web run dev
+```
+
+Open http://localhost:5173 and connect MetaMask. The app will offer to switch MetaMask to Arbitrum Sepolia.
+
+<details>
+<summary>Same commands for Git Bash / macOS / Linux</summary>
 
 ```bash
-# Terminal 1: a local chain that mines a block every second
+# Contract tests
+cd contracts && forge test && cd ..
+
+# Rehearsal mode. Terminal 1:
 anvil --block-time 1
 
-# Terminal 2: deploy the contracts to it, copy ABIs/addresses to the web app, start the app
+# Rehearsal mode. Terminal 2:
 cd contracts
 forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --unlocked \
   --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 cd ..
 node scripts/sync-web.mjs
-npm --prefix web install
 npm --prefix web run dev:local      # http://localhost:5173
-```
 
-If you restart `anvil`, the chain starts empty again. Rerun the `forge script` and `sync-web` steps.
-
-### Testnet mode (real Arbitrum Sepolia, MetaMask)
-
-```bash
+# Testnet mode
 npm --prefix web run dev            # http://localhost:5173
 ```
 
-Connect MetaMask. The app will offer to switch MetaMask to Arbitrum Sepolia.
+If Git Bash can't find `forge` or `anvil`, run `export PATH="$PATH:$HOME/.foundry/bin"` (add it to `~/.bashrc` to keep it).
+
+</details>
 
 ## Deploy to Arbitrum Sepolia
 
