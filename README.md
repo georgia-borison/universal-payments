@@ -4,7 +4,7 @@
 
 > MBA blockchain course final project. **Testnet prototype:** the Zelle/Venmo/PayPal/bank legs are **simulated**. The on-chain parts (minting, transfers, escrow, burns, reserve attestations) are real transactions on Arbitrum Sepolia.
 
-**Live app:** https://universal-payments.vercel.app (MetaMask on Arbitrum Sepolia)
+**Live app:** https://universal-payments.vercel.app (MetaMask on Arbitrum Sepolia) · **Team guide:** https://universal-payments.vercel.app/guide.html
 
 - [Architecture](#architecture)
 - [Deployed contracts](#deployed-contracts)

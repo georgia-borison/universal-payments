@@ -33,6 +33,10 @@ export default function App() {
           </span>
         </NavLink>
         <div className="flex items-center gap-2">
+          <a href="/guide.html" target="_blank" rel="noopener" className="chip bg-white ring-slate-200 hover:bg-slate-50 whitespace-nowrap">
+            <span className="hidden sm:inline">How to use</span>
+            <span className="sm:hidden">Guide</span>
+          </a>
           {!isClaim && (
             <NavLink to="/admin" className={({ isActive }) => `chip ring-slate-200 ${isActive ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-50'}`}>
               Admin
