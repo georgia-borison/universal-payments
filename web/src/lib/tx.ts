@@ -60,7 +60,11 @@ export function useTx() {
     try {
       // Dry-run first: a doomed transaction fails here with the contract's reason, before any gas is spent.
       await client!.simulateContract({ ...(request as any), account: address })
-      hash = await writeContractAsync(request)
+      // Wallet fee estimates on Arbitrum Sepolia can land just under the block base fee, and the network then
+      // rejects the transaction. Suggest 3x the current base fee as the cap; Arbitrum only charges the actual base fee.
+      const block = await client!.getBlock()
+      const maxFeePerGas = (block.baseFeePerGas ?? (await client!.getGasPrice())) * 3n
+      hash = await writeContractAsync({ ...(request as any), maxFeePerGas, maxPriorityFeePerGas: 0n })
       setState({ status: 'pending', label, hash })
       const receipt = await client!.waitForTransactionReceipt({ hash })
       if (receipt.status !== 'success') throw new Error('The transaction was reverted on chain.')
