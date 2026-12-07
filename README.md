@@ -1,0 +1,222 @@
+# Universal Payments
+
+**One wallet, every payment app.** Universal Payments is a peer-to-peer payments prototype for students. You fund your wallet from Zelle, Venmo, PayPal, Cash App or a bank. Your balance is held in **Universal USD (UUSD)**, a 1:1 USD-backed stablecoin on Arbitrum. You can pay out to whatever app the recipient uses. App-to-app transfers are free and settle in seconds. Paying someone who isn't on the app yet sends them a **claim link**, so every payment doubles as an invite.
+
+> MBA blockchain course final project. **Testnet prototype:** the Zelle/Venmo/PayPal/bank legs are **simulated**. The on-chain parts (minting, transfers, escrow, burns, reserve attestations) are real transactions on Arbitrum Sepolia.
+
+- [Architecture](#architecture)
+- [Deployed contracts](#deployed-contracts)
+- [Repository layout](#repository-layout)
+- [Run it locally](#run-it-locally)
+- [Deploy to Arbitrum Sepolia](#deploy-to-arbitrum-sepolia)
+- [6-minute demo script](#6-minute-demo-script)
+- [Design notes for the paper](DESIGN_NOTES.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Users["Students (MetaMask wallets)"]
+        A[Alice]
+        B[Bob]
+        N[Friend not on the app]
+    end
+
+    subgraph Web["Web app (Vite + React + wagmi)"]
+        W[Wallet & feed]
+        AM[Add money]
+        P[Pay / claim links]
+        CO[Cash out]
+        ADM[Issuer console]
+        T[Transparency]
+    end
+
+    subgraph Chain["Arbitrum Sepolia"]
+        U["UUSD token<br/>multi-key mint · holding period<br/>freeze · pause · pay · cashOut"]
+        R["ReserveAttestor<br/>monthly attestations<br/>proofOfReserves()"]
+        E["ClaimEscrow<br/>invite links"]
+    end
+
+    subgraph Bank["Partner bank (SIMULATED)"]
+        D[Deposits in from<br/>Zelle / Venmo / PayPal / Cash App / bank]
+        PO[Payouts out to<br/>Zelle / Venmo / PayPal / Cash App / bank]
+        RES[(Reserves:<br/>cash · T-bills · repos)]
+    end
+
+    A & B --> Web
+    N -- opens link --> Web
+    AM -- requestMint --> U
+    ADM -- "approveMint (2 of N keys)" --> U
+    P -- pay --> U
+    P -- createClaim / claim --> E
+    E -- transferFrom / transfer --> U
+    CO -- "cashOut (burn + hashed handle)" --> U
+    ADM -- publishAttestation --> R
+    T -- proofOfReserves --> R
+    R -- totalSupply --> U
+    D -. confirms deposit .-> ADM
+    U -. CashOutRequested event .-> PO
+    RES -. monthly report hash .-> R
+```
+
+Dotted lines are the off-chain partner-bank steps that this prototype simulates.
+
+| Contract | What it does |
+|---|---|
+| [`UUSD.sol`](contracts/src/UUSD.sol) | ERC-20 with 6 decimals. Mints only after a configurable number of approvers sign off (default 2), and each deposit reference can be used once. Venmo, PayPal, Cash App and card deposits are locked for a holding period (default 2 minutes). `cashOut` burns tokens and stores only a hash of the payout handle. `pay` adds a memo for the feed. Compliance can freeze addresses and the admin can pause everything. No interest, no rebasing. |
+| [`ReserveAttestor.sol`](contracts/src/ReserveAttestor.sol) | The admin publishes monthly attestations: period, cash / T-bills / repos, a hash of the auditor's report, and an optional link. `proofOfReserves()` compares the latest reserves with live UUSD supply. |
+| [`ClaimEscrow.sol`](contracts/src/ClaimEscrow.sol) | "Pay someone not on Universal yet". Funds sit in escrow and the link carries a throwaway key. The claimer's browser signs "claim #N for *my wallet*", so a copied transaction can't be redirected. The sender can reclaim after 7 days. |
+
+## Deployed contracts
+
+Arbitrum Sepolia (chain ID 421614). Source code verified on Arbiscan.
+
+| Contract | Address |
+|---|---|
+| UUSD | _to be filled in after deployment_ |
+| ReserveAttestor | _to be filled in after deployment_ |
+| ClaimEscrow | _to be filled in after deployment_ |
+
+## Repository layout
+
+```
+contracts/          Foundry project: Solidity sources, tests, local deploy script
+  src/              UUSD.sol, ReserveAttestor.sol, ClaimEscrow.sol
+  test/             44 tests (happy paths + every important failure)
+  script/           DeployLocal.s.sol (local rehearsal chain only)
+web/                Vite + React + TypeScript + Tailwind + wagmi/viem front end
+  src/pages/        Wallet, AddMoney, Pay, Claim, CashOut, Admin, Transparency
+  src/generated/    ABIs + deployment addresses (written by scripts/sync-web.mjs)
+  src/addressBook.ts  Friendly names for the team's demo wallets
+scripts/sync-web.mjs  Copies ABIs and addresses from contracts/ into web/
+.claude/skills/abx  The ABX agent skill (used to deploy through MetaMask)
+```
+
+## Run it locally
+
+**You need:** Node.js 22.13+ and [Foundry](https://getfoundry.sh) (`forge`, `anvil`, `cast`). On Windows, use Git Bash for the commands below.
+
+```bash
+# 1. Run the contract tests
+cd contracts
+forge test
+```
+
+### Rehearsal mode (no MetaMask, no test ETH)
+
+This runs a private local blockchain with four built-in test accounts (Admin, Approver 2, Alice, Bob). Use it to practise the demo. Switch accounts with the picker in the top-right corner.
+
+```bash
+# Terminal 1: a local chain that mines a block every second
+anvil --block-time 1
+
+# Terminal 2: deploy the contracts to it, copy ABIs/addresses to the web app, start the app
+cd contracts
+forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --unlocked \
+  --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+cd ..
+node scripts/sync-web.mjs
+npm --prefix web install
+npm --prefix web run dev:local      # http://localhost:5173
+```
+
+If you restart `anvil`, the chain starts empty again. Rerun the `forge script` and `sync-web` steps.
+
+### Testnet mode (real Arbitrum Sepolia, MetaMask)
+
+```bash
+npm --prefix web run dev            # http://localhost:5173
+```
+
+Connect MetaMask. The app will offer to switch MetaMask to Arbitrum Sepolia.
+
+## Deploy to Arbitrum Sepolia
+
+The contracts are deployed with the [ABX CLI](https://docs.abx.io) (`@artblocks/abx-cli`, installed in this repo). It sends the exact bytecode Foundry compiled and **you approve each deploy in MetaMask**, so no private key ever goes in a file. ABX does not compile or verify code. Foundry builds and tests it, and `forge verify-contract` publishes the source to Arbiscan.
+
+**Before you start**
+
+1. **Fresh wallets only.** Each teammate creates a *new* MetaMask account (account menu → Add account) that has never held real money. Addresses are public, and the same address works on every Ethereum network, so don't use one linked to real funds.
+2. **Test ETH.** Get Arbitrum Sepolia ETH from a faucet (for example Alchemy's, QuickNode's or Chainlink's). About 0.05 ETH for the Admin is plenty. Send about 0.005 to each teammate for gas.
+3. **Etherscan API key.** Sign up free at etherscan.io, open *API Keys* and create one. Etherscan's V2 key also works for Arbiscan.
+4. Copy `.env.example` to `.env` and fill in the four **public** addresses and the API key. `.env` is git-ignored. It holds no private keys.
+
+**Deploy** (Claude runs these with you and stops for your OK before anything is sent). In Git Bash, from the repo root:
+
+```bash
+export ABX_CHAIN=arbitrum-sepolia
+cd contracts && forge build && cd ..
+
+# 1) UUSD: admin, approvers [admin, approver2], compliance, threshold 2, 120-second hold
+UUSD_ARGS=$(cast abi-encode "constructor(address,address[],address,uint8,uint64)" \
+  $ADMIN_ADDRESS "[$ADMIN_ADDRESS,$APPROVER2_ADDRESS]" $ADMIN_ADDRESS 2 120)
+npx abx deploy-contract --artifact contracts/out/UUSD.sol/UUSD.json \
+  --constructor-args $UUSD_ARGS --label "UUSD" --sign --for $ADMIN_ADDRESS --dry-run --json
+#    ...review the dry run, then run the same command without --dry-run and approve in MetaMask.
+
+# 2) ReserveAttestor: seeded with a sample 2026-11 attestation ($600 cash, $300 T-bills, $100 repos)
+ATT_ARGS=$(cast abi-encode "constructor(address,address,string,uint256,uint256,uint256,bytes32,string)" \
+  $UUSD_ADDRESS $ADMIN_ADDRESS "2026-11" 600000000 300000000 100000000 \
+  $(cast keccak "Universal Payments sample reserve report 2026-11") "")
+npx abx deploy-contract --artifact contracts/out/ReserveAttestor.sol/ReserveAttestor.json \
+  --constructor-args $ATT_ARGS --label "ReserveAttestor" --sign --for $ADMIN_ADDRESS
+
+# 3) ClaimEscrow: 7-day claim window
+ESC_ARGS=$(cast abi-encode "constructor(address,address,uint64)" $UUSD_ADDRESS $ADMIN_ADDRESS 604800)
+npx abx deploy-contract --artifact contracts/out/ClaimEscrow.sol/ClaimEscrow.json \
+  --constructor-args $ESC_ARGS --label "ClaimEscrow" --sign --for $ADMIN_ADDRESS
+```
+
+**Verify on Arbiscan**, then point the web app at the new addresses:
+
+```bash
+cd contracts
+forge verify-contract $UUSD_ADDRESS src/UUSD.sol:UUSD --chain arbitrum-sepolia --constructor-args $UUSD_ARGS --watch
+forge verify-contract $ATTESTOR_ADDRESS src/ReserveAttestor.sol:ReserveAttestor --chain arbitrum-sepolia --constructor-args $ATT_ARGS --watch
+forge verify-contract $ESCROW_ADDRESS src/ClaimEscrow.sol:ClaimEscrow --chain arbitrum-sepolia --constructor-args $ESC_ARGS --watch
+cd ..
+node scripts/sync-web.mjs 421614 $UUSD_ADDRESS $ATTESTOR_ADDRESS $ESCROW_ADDRESS <deploy-block-number>
+```
+
+Finally, add the team's names and public addresses to [`web/src/addressBook.ts`](web/src/addressBook.ts) so the feed says "Paid Bob" instead of `0x90F7…b906`.
+
+## 6-minute demo script
+
+**Cast** (each person uses their own MetaMask; nobody shares keys):
+
+| Role | Who | Device |
+|---|---|---|
+| Presenter as **Alice** | Teammate 1 | Projected laptop |
+| **Bob** (claims the link, cashes out) | A second MetaMask account on the projected laptop (switch accounts in MetaMask) | Projected laptop* |
+| **Approver 1 / Admin** | Teammate 3 | Own laptop |
+| **Approver 2** | Teammate 4 | Own laptop |
+
+\* Claim links point at the address the app is served from. While it runs on `localhost`, the link only opens on the same laptop. To have Bob claim on his own phone or laptop, host the `web/` app first, e.g. on Vercel or Netlify as a static site with all paths rewritten to `index.html`.
+
+**Before the pitch (10 minutes ahead)**
+
+- [ ] Everyone is on Arbitrum Sepolia with ~0.005 test ETH. Open the app and connect.
+- [ ] **Pre-fund Alice with $40 "from Zelle"** (Add money → Zelle → 40 → approvers approve). Zelle money is final, so it isn't held. Alice then has spendable money while the live Venmo deposit is still on hold, and that contrast is a talking point.
+- [ ] Optional: in Admin, set the holding period to 60 seconds so the lock visibly expires during the pitch.
+- [ ] Have Arbiscan open in a second tab, and the reserve report PDF ready on the Admin laptop.
+
+**Live click path**
+
+| Time | Who | Click path | What to say |
+|---|---|---|---|
+| 0:00–0:45 | Presenter | Open **Wallet**. | "Students pay each other on four apps that don't talk to each other. Universal is one balance that works with all of them." Point out the $40 balance and the feed. |
+| 0:45–1:30 | Alice | **Add** → **Venmo** → `50` → **Add $50.00 from Venmo** → confirm in MetaMask. | "Simulated: the partner bank receives $50 over Venmo. On chain, a mint *request* appears. Nobody can mint alone." Show **Pending approvals 0/2** and the yellow SIMULATED banner. |
+| 1:30–2:15 | Approver 1, then Approver 2 | **Admin** → request card → **Approve** → MetaMask. The second approver does the same. | "Two independent keys sign off. That is our multi-key mint control. The second approval mints the tokens, and the same deposit can never be minted twice." Click the **Arbiscan** link. |
+| 2:15–2:45 | Alice | **Wallet**. | "$90 balance, but the $50 from Venmo shows 🔒 *on hold*. Venmo payments can be charged back, so new card-type deposits wait out a holding period. That is our fraud control." |
+| 2:45–3:30 | Alice | **Pay** → **Friend on Universal** → **Bob** → `12` → memo `Pizza 🍕` → **Pay** → MetaMask. | "Free, settles in about a second, with a Venmo-style memo. The money comes from the Zelle-funded part; the held Venmo funds can't move yet." |
+| 3:30–4:30 | Alice → Bob | **Pay** → **Not on Universal yet** → `20` → `Concert tickets 🎟` → **Create claim link** (two MetaMask approvals) → **Copy link**. Bob opens the link → **Claim $20.00**. | "Paying someone who isn't on the app *is* the invite. That's our campus growth loop. The secret in the link signs a claim for Bob's own wallet only, so nobody can front-run him." |
+| 4:30–5:15 | Bob | **Cash out** → **Zelle** → `bob@…` → `15` → **Cash out**. | "UUSD is burned on chain. Only a hash of Bob's Zelle handle is recorded, never the handle itself. The partner bank pays Bob from reserves (simulated)." Show the confirmation. |
+| 5:15–6:00 | Presenter | **Reserves**. | "Anyone can check: attested reserves (cash, T-bills, repos) against live supply, and the hash of the auditor's report. Mints raise supply and burns lower it, so supply always matches deposits." Optionally show **Admin → Freeze** and **Pause** as GENIUS Act compliance controls. |
+
+**If something goes wrong live:** a MetaMask popup can hide behind the browser, so check the fox icon. Testnet transactions confirm in a few seconds. If one hangs, use the transaction's Arbiscan link to show it was sent. If the network misbehaves, switch to rehearsal mode (`npm --prefix web run dev:local`) and run the same click path.
+
+## Security notes
+
+- Testnet only. These contracts have not been audited. See [DESIGN_NOTES.md](DESIGN_NOTES.md#known-limitations).
+- Never commit `.env`, and never paste a private key into a chat, a file or a command. The ABX deploy uses MetaMask approvals, so the repo needs no keys.
+- Memos and payment amounts are public on chain. Cash-out handles are hashed in the browser.

@@ -1,0 +1,18 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Build output
+node_modules/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+web/dist/
+
+# ABX local runtime data
+.abx-self-host/
+.abx-skill-backups/
+
+# Rehearsal-mode settings are not secret
+!web/.env.rehearsal
