@@ -82,7 +82,7 @@ Arbitrum Sepolia (chain ID 421614). Source code verified on Arbiscan.
 ```
 contracts/          Foundry project: Solidity sources, tests, local deploy script
   src/              UUSD.sol, ReserveAttestor.sol, ClaimEscrow.sol
-  test/             44 tests (happy paths + every important failure)
+  test/             45 tests (happy paths + every important failure)
   script/           DeployLocal.s.sol (local rehearsal chain only)
 web/                Vite + React + TypeScript + Tailwind + wagmi/viem front end
   src/pages/        Wallet, AddMoney, Pay, Claim, CashOut, Admin, Transparency
@@ -189,9 +189,9 @@ The contracts are deployed with the [ABX CLI](https://docs.abx.io) (`@artblocks/
 export ABX_CHAIN=arbitrum-sepolia
 cd contracts && forge build && cd ..
 
-# 1) UUSD: admin, approvers [admin, approver2], compliance, threshold 2, 120-second hold
+# 1) UUSD: admin is also the first approver and compliance; starts 1-of-1 with a 120-second hold
 UUSD_ARGS=$(cast abi-encode "constructor(address,address[],address,uint8,uint64)" \
-  $ADMIN_ADDRESS "[$ADMIN_ADDRESS,$APPROVER2_ADDRESS]" $ADMIN_ADDRESS 2 120)
+  $ADMIN_ADDRESS "[$ADMIN_ADDRESS]" $ADMIN_ADDRESS 1 120)
 npx abx deploy-contract --artifact contracts/out/UUSD.sol/UUSD.json \
   --constructor-args $UUSD_ARGS --label "UUSD" --sign --for $ADMIN_ADDRESS --dry-run --json
 #    ...review the dry run, then run the same command without --dry-run and approve in MetaMask.
@@ -219,6 +219,8 @@ forge verify-contract $ESCROW_ADDRESS src/ClaimEscrow.sol:ClaimEscrow --chain ar
 cd ..
 node scripts/sync-web.mjs 421614 $UUSD_ADDRESS $ATTESTOR_ADDRESS $ESCROW_ADDRESS <deploy-block-number>
 ```
+
+**Add teammates after deploy:** in the app, open **Admin → Team roles**, grant *Mint approver* to the second approver's address, then **Set threshold** to `2`. The contract refuses a threshold higher than the number of approvers, and won't let you remove an approver if that would leave fewer approvers than the threshold.
 
 Finally, add the team's names and public addresses to [`web/src/addressBook.ts`](web/src/addressBook.ts) so the feed says "Paid Bob" instead of `0x90F7…b906`.
 

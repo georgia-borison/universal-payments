@@ -117,6 +117,33 @@ contract UUSDTest is BaseTest {
         uusd.setMintThreshold(3);
     }
 
+    /// @dev The testnet launch path: deploy 1-of-1 with only the admin, add a teammate later, raise to 2-of-2.
+    function test_StartSoloThenAddApprover() public {
+        address[] memory solo = new address[](1);
+        solo[0] = admin;
+        UUSD t = new UUSD(admin, solo, admin, 1, HOLD);
+        assertEq(t.approverCount(), 1);
+
+        bytes32 role = t.MINT_APPROVER_ROLE();
+        vm.startPrank(admin);
+        t.grantRole(role, approver2);
+        assertEq(t.approverCount(), 2);
+        t.setMintThreshold(2);
+        // Can't drop below the threshold by removing an approver.
+        vm.expectRevert(abi.encodeWithSelector(UUSD.InvalidThreshold.selector, 2, 1));
+        t.revokeRole(role, approver2);
+        vm.stopPrank();
+
+        vm.prank(alice);
+        uint256 id = t.requestMint(alice, 5 * ONE, UUSD.FundingSource.Zelle, "z-solo");
+        vm.prank(admin);
+        t.approveMint(id);
+        assertEq(t.balanceOf(alice), 0); // 1 of 2: not yet
+        vm.prank(approver2);
+        t.approveMint(id);
+        assertEq(t.balanceOf(alice), 5 * ONE);
+    }
+
     // ----- holding period -----
 
     function test_RevertWhen_TransferDuringHoldingPeriod() public {

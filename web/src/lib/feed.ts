@@ -70,7 +70,7 @@ export async function loadFeed(client: PublicClient, me: Address): Promise<FeedI
       ...base(l),
       icon: '＋',
       title: `Added money from ${SOURCES[l.args.source]}`,
-      subtitle: locked ? 'Approved by 2 keys · holding period applied' : 'Approved by 2 keys · available now',
+      subtitle: locked ? 'Approved by mint approvers · holding period applied' : 'Approved by mint approvers · available now',
       amount: l.args.amount,
     })
   }

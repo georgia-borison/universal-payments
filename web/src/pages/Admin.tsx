@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { useConnection, useReadContract, useReadContracts } from 'wagmi'
+import { useQuery } from '@tanstack/react-query'
+import { useConnection, usePublicClient, useReadContract, useReadContracts } from 'wagmi'
+import { deployment } from '../config'
 import { isAddress, keccak256, type Address, type Hex } from 'viem'
 import { RequireWallet } from '../App'
 import { TxStatus } from '../components/TxStatus'
@@ -39,9 +41,85 @@ function AdminInner() {
       </div>
       <MintQueue canApprove={isApprover} />
       <Compliance enabled={isCompliance} />
+      <TeamRoles enabled={isAdmin} />
       <AdminControls enabled={isAdmin} />
       <PublishAttestation enabled={isAdmin} />
     </div>
+  )
+}
+
+/** Admin adds or removes teammates as mint approvers / compliance, and sets the approval threshold. */
+function TeamRoles({ enabled }: { enabled: boolean }) {
+  const client = usePublicClient()
+  const tx = useTx()
+  const [who, setWho] = useState('')
+  const [role, setRole] = useState<'approver' | 'compliance'>('approver')
+  const [threshold, setThreshold] = useState('')
+  const valid = isAddress(who)
+  const approverCount = useReadContract({ ...uusd, functionName: 'approverCount', query: { refetchInterval: 4_000 } })
+  const mintThreshold = useReadContract({ ...uusd, functionName: 'mintThreshold', query: { refetchInterval: 4_000 } })
+
+  // Everyone ever granted a role, from RoleGranted events; then keep only current holders.
+  const members = useQuery({
+    queryKey: ['role-members'],
+    enabled: !!client,
+    refetchInterval: 6_000,
+    queryFn: async () => {
+      const logs = await client!.getContractEvents({ ...uusd, eventName: 'RoleGranted', fromBlock: BigInt(deployment!.deployBlock) })
+      const pairs = [...new Map(logs.map((l) => [`${l.args.role}-${l.args.account}`, l.args])).values()]
+      const current = await Promise.all(
+        pairs.map(async (p) => ((await client!.readContract({ ...uusd, functionName: 'hasRole', args: [p.role!, p.account!] })) ? p : null)),
+      )
+      return current.filter((p) => p !== null)
+    },
+  })
+  const holders = (r: Hex) => (members.data ?? []).filter((m) => m.role === r).map((m) => m.account!)
+
+  return (
+    <section className="card space-y-3">
+      <div>
+        <h2 className="font-semibold">Team roles</h2>
+        <p className="text-xs text-slate-500">
+          Mints need <span className="font-semibold">{mintThreshold.data ?? '…'}</span> of{' '}
+          <span className="font-semibold">{approverCount.data?.toString() ?? '…'}</span> approvers. Each role is a separate key.
+        </p>
+      </div>
+      <dl className="space-y-1 text-xs">
+        {(
+          [
+            ['Admin', ROLES.admin],
+            ['Mint approvers', ROLES.approver],
+            ['Compliance', ROLES.compliance],
+          ] as const
+        ).map(([label, r]) => (
+          <div key={label} className="flex gap-2">
+            <dt className="w-28 shrink-0 text-slate-500">{label}</dt>
+            <dd className="font-medium">{holders(r).map((a) => nameOf(a) ?? short(a)).join(', ') || '…'}</dd>
+          </div>
+        ))}
+      </dl>
+      <input className="input font-mono text-sm" placeholder="Teammate's 0x… address" value={who} onChange={(e) => setWho(e.target.value.trim())} />
+      <div className="flex gap-2">
+        <select className="input py-2" value={role} onChange={(e) => setRole(e.target.value as 'approver' | 'compliance')}>
+          <option value="approver">Mint approver</option>
+          <option value="compliance">Compliance</option>
+        </select>
+        <button className="btn-secondary shrink-0" disabled={!enabled || !valid || tx.busy} onClick={() => tx.send('Grant role', { ...uusd, functionName: 'grantRole', args: [ROLES[role], who as Address] })}>
+          Grant
+        </button>
+        <button className="btn-secondary shrink-0" disabled={!enabled || !valid || tx.busy} onClick={() => tx.send('Revoke role', { ...uusd, functionName: 'revokeRole', args: [ROLES[role], who as Address] })}>
+          Revoke
+        </button>
+      </div>
+      <div className="flex gap-2">
+        <input className="input py-2" inputMode="numeric" placeholder={`Approvals required (1–${approverCount.data ?? '…'})`} value={threshold} onChange={(e) => setThreshold(e.target.value.replace(/\D/g, ''))} />
+        <button className="btn-secondary shrink-0" disabled={!enabled || !threshold || tx.busy} onClick={() => tx.send('Set threshold', { ...uusd, functionName: 'setMintThreshold', args: [Number(threshold)] })}>
+          Set threshold
+        </button>
+      </div>
+      {!enabled && <p className="text-xs text-slate-500">Only the admin can change roles.</p>}
+      <TxStatus state={tx.state} />
+    </section>
   )
 }
 
