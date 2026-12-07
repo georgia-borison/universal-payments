@@ -69,13 +69,13 @@ Dotted lines are the off-chain partner-bank steps that this prototype simulates.
 
 ## Deployed contracts
 
-Arbitrum Sepolia (chain ID 421614). Source code verified on Arbiscan.
+Arbitrum Sepolia (chain ID 421614), deployed December 7, 2026 with the ABX CLI and MetaMask. Admin, compliance and first mint approver: [`0x33039d3D96724210DF64009F0dCCc1055c44522e`](https://sepolia.arbiscan.io/address/0x33039d3D96724210DF64009F0dCCc1055c44522e).
 
 | Contract | Address |
 |---|---|
-| UUSD | _to be filled in after deployment_ |
-| ReserveAttestor | _to be filled in after deployment_ |
-| ClaimEscrow | _to be filled in after deployment_ |
+| UUSD | [`0x21A7225b7faF1A9195f912C8e0Fd8bDCFaBb1Aab`](https://sepolia.arbiscan.io/address/0x21A7225b7faF1A9195f912C8e0Fd8bDCFaBb1Aab#code) |
+| ReserveAttestor | [`0xa3C1461e035F60A23F1B90d67186c7413e336967`](https://sepolia.arbiscan.io/address/0xa3C1461e035F60A23F1B90d67186c7413e336967#code) |
+| ClaimEscrow | [`0x11cf04e3d83B265b98491ACe666B1DdB24066368`](https://sepolia.arbiscan.io/address/0x11cf04e3d83B265b98491ACe666B1DdB24066368#code) |
 
 ## Repository layout
 

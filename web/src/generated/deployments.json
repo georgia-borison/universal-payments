@@ -4,5 +4,11 @@
     "attestor": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
     "escrow": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
     "deployBlock": 5
+  },
+  "421614": {
+    "uusd": "0x21A7225b7faF1A9195f912C8e0Fd8bDCFaBb1Aab",
+    "attestor": "0xa3C1461e035F60A23F1B90d67186c7413e336967",
+    "escrow": "0x11cf04e3d83B265b98491ACe666B1DdB24066368",
+    "deployBlock": 335832539
   }
 }
