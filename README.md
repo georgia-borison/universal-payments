@@ -4,6 +4,8 @@
 
 > MBA blockchain course final project. **Testnet prototype:** the Zelle/Venmo/PayPal/bank legs are **simulated**. The on-chain parts (minting, transfers, escrow, burns, reserve attestations) are real transactions on Arbitrum Sepolia.
 
+**Live app:** https://universal-payments.vercel.app (MetaMask on Arbitrum Sepolia)
+
 - [Architecture](#architecture)
 - [Deployed contracts](#deployed-contracts)
 - [Repository layout](#repository-layout)
@@ -231,11 +233,11 @@ Finally, add the team's names and public addresses to [`web/src/addressBook.ts`]
 | Role | Who | Device |
 |---|---|---|
 | Presenter as **Alice** | Teammate 1 | Projected laptop |
-| **Bob** (claims the link, cashes out) | A second MetaMask account on the projected laptop (switch accounts in MetaMask) | Projected laptop* |
+| **Bob** (claims the link, cashes out) | Teammate 2 | Own phone or laptop* |
 | **Approver 1 / Admin** | Teammate 3 | Own laptop |
 | **Approver 2** | Teammate 4 | Own laptop |
 
-\* Claim links point at the address the app is served from. While it runs on `localhost`, the link only opens on the same laptop. To have Bob claim on his own phone or laptop, host the `web/` app first, e.g. on Vercel or Netlify as a static site with all paths rewritten to `index.html`.
+\** Everyone uses the hosted app at https://universal-payments.vercel.app, so a claim link opens on any device. On a phone, open the link inside the MetaMask app's built-in browser. If the Wi-Fi is unreliable, Bob can be a second MetaMask account on the projected laptop instead.
 
 **Before the pitch (10 minutes ahead)**
 
