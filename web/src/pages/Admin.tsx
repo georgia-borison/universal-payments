@@ -9,12 +9,7 @@ import { nameOf } from '../addressBook'
 import { attestor, uusd } from '../lib/contracts'
 import { parseUsd, short, SOURCES, usd } from '../lib/format'
 import { useTx } from '../lib/tx'
-
-const ROLES = {
-  admin: '0x0000000000000000000000000000000000000000000000000000000000000000',
-  approver: keccak256(new TextEncoder().encode('MINT_APPROVER_ROLE')),
-  compliance: keccak256(new TextEncoder().encode('COMPLIANCE_ROLE')),
-} as const
+import { ROLES, useMyRoles } from '../lib/roles'
 
 export default function Admin() {
   return (
@@ -25,11 +20,7 @@ export default function Admin() {
 }
 
 function AdminInner() {
-  const { address } = useConnection()
-  const roles = useReadContracts({
-    contracts: Object.values(ROLES).map((r) => ({ ...uusd, functionName: 'hasRole' as const, args: [r, address!] as const })),
-  })
-  const [isAdmin, isApprover, isCompliance] = (roles.data ?? []).map((r) => r.result === true)
+  const { isAdmin, isApprover, isCompliance } = useMyRoles()
 
   return (
     <div className="space-y-4 pt-2">

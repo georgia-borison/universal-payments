@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useConnection } from 'wagmi'
 import { chain, deployment, isLocal } from './config'
 import { ConnectButton } from './components/ConnectButton'
@@ -9,6 +9,7 @@ import Claim from './pages/Claim'
 import CashOut from './pages/CashOut'
 import Admin from './pages/Admin'
 import Transparency from './pages/Transparency'
+import { useMyRoles } from './lib/roles'
 
 const TABS = [
   { to: '/', label: 'Wallet', icon: '◎' },
@@ -21,24 +22,27 @@ const TABS = [
 export default function App() {
   const { pathname } = useLocation()
   const isClaim = pathname.startsWith('/claim')
+  const { isStaff } = useMyRoles()
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-slate-50 shadow-xl ring-1 ring-slate-200">
       <header className="sticky top-0 z-10 flex items-center justify-between bg-slate-50/90 px-4 py-3 backdrop-blur">
-        <NavLink to="/" className="flex items-center gap-2">
+        <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Universal home">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">U</span>
           <span className="leading-tight">
             <span className="block text-sm font-bold">Universal</span>
-            <span className="block text-[10px] text-slate-500">{chain.name}{isLocal && ' · rehearsal'}</span>
+            <span className="block text-[10px] whitespace-nowrap text-slate-500">{chain.name}{isLocal && ' · rehearsal'}</span>
           </span>
-        </NavLink>
-        <div className="flex items-center gap-2">
-          <a href="/guide.html" target="_blank" rel="noopener" className="chip bg-white ring-slate-200 hover:bg-slate-50 whitespace-nowrap">
-            <span className="hidden sm:inline">How to use</span>
-            <span className="sm:hidden">Guide</span>
+        </Link>
+        <div className="flex items-center gap-3">
+          <a href="/guide.html" target="_blank" rel="noopener" className="text-sm font-semibold whitespace-nowrap text-brand-600 hover:underline">
+            How to use ↗
           </a>
-          {!isClaim && (
-            <NavLink to="/admin" className={({ isActive }) => `chip ring-slate-200 ${isActive ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-50'}`}>
+          {!isClaim && isStaff && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => `text-sm font-semibold hover:underline ${isActive ? 'text-brand-700 underline' : 'text-slate-700'}`}
+            >
               Admin
             </NavLink>
           )}
