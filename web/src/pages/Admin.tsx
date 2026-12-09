@@ -186,6 +186,12 @@ function MintQueue({ canApprove }: { canApprove: boolean }) {
                 Reject
               </button>
             </div>
+            {mine && threshold.data !== undefined && r!.approvals < threshold.data && (
+              <p className="mt-2 text-xs text-slate-500">
+                Waiting for {threshold.data - r!.approvals} more approval from a different approver. Each approver can sign once, so
+                the same person can't push a deposit through alone.
+              </p>
+            )}
           </li>
         ))}
       </ul>
