@@ -41,6 +41,9 @@ export function errorMessage(e: unknown): string {
       if (name) return `Contract rejected the transaction: ${name}`
     }
     if (/rejected|denied/i.test(e.shortMessage)) return 'You rejected the request in your wallet.'
+    // EIP-1193 4100: MetaMask hasn't granted this site the account or network it's trying to use.
+    if (e.walk((err) => (err as { code?: number }).code === 4100) || /not been authorized/i.test(e.shortMessage))
+      return 'MetaMask hasn’t given this site permission for this account on Arbitrum Sepolia. Click your name at the top to disconnect, then Connect wallet again and make sure Arbitrum Sepolia is ticked in MetaMask.'
     return e.shortMessage
   }
   return e instanceof Error ? e.message : String(e)
