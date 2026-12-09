@@ -133,7 +133,7 @@
     <div class="card person"><div class="av" style="background:#4f46e5">G</div><b>Georgia</b><span>Admin and approver</span></div>
     <div class="card person"><div class="av" style="background:#0ea5e9">S</div><b>Stefano</b><span>Approver</span></div>
     <div class="card person"><div class="av" style="background:#10b981">D</div><b>Daniel</b><span>Approver</span></div>
-    <div class="card person"><div class="av" style="background:#f59e0b">M</div><b>Matt</b><span>Customer</span></div>
+    <div class="card person"><div class="av" style="background:#f59e0b">M</div><b>Matt</b><span>Approver, plays the customer</span></div>
   </div>
 
   <h2>Set up</h2>
@@ -160,7 +160,7 @@
       <ol>
         <li>Pick where the money comes from and enter an amount.</li>
         <li>This opens a deposit request. No money exists yet.</li>
-        <li>Two approvers sign off on the Admin tab.</li>
+        <li>An approver signs off on the Admin tab.</li>
         <li>The money lands in your wallet.</li>
       </ol>
       <p>Venmo, PayPal, Cash App and card deposits are held for 2 minutes, since those payments can be reversed. Zelle, bank and crypto are spendable right away.</p>
@@ -180,7 +180,7 @@
     </div>
     <div class="card tab">
       <h3><span class="ic">⚙</span>Admin</h3>
-      <p>For Georgia, Stefano and Daniel. Approve or reject deposits, freeze an account, pause all transfers, manage who can approve, and publish a new reserve report.</p>
+      <p>For all four of us. Approve or reject deposits, freeze an account, pause all transfers, manage who can approve, and publish a new reserve report.</p>
     </div>
   </div>
 
@@ -190,7 +190,7 @@
     <p>A UUSD can only exist if a real dollar is sitting behind it. So before any new money is created, two independent parties have to agree that the deposit actually arrived. One stolen password or one dishonest employee can never print money on their own.</p>
     <div class="flow"><div>Matt deposits $50</div><i>→</i><div>Approver 1 confirms</div><i>→</i><div>Approver 2 confirms</div><i>→</i><div>$50 UUSD created</div></div>
     <p><b>Does this work at scale?</b> Yes, because in the real product the approvers aren't people. One is the bank's system confirming the dollars landed; the other is a separate fraud and compliance check. They approve in milliseconds, so customers never wait. People only step in for very large or flagged deposits. Circle (USDC) and Paxos (PayPal's PYUSD) work the same way.</p>
-    <p style="margin-bottom:0">In our demo, we click Approve by hand so the audience can see the safeguard happen.</p>
+    <p style="margin-bottom:0">In our demo, we click Approve by hand so the audience can see the safeguard happen. For the presentation the contract is set to need one approval, so any of us can approve a deposit; the admin can raise it back to two at any time.</p>
     <div class="quote"><small>If someone asks in the pitch</small>“We click Approve so you can see the control. In production, two automated systems approve in milliseconds, and no single key can ever create money.”</div>
   </div>
 
@@ -199,7 +199,7 @@
   <div class="card">
     <ol class="run">
       <li><div><span class="who">Matt</span> Add → $50 from Venmo.</div></li>
-      <li><div><span class="who">Stefano</span><span class="who">Daniel</span> Admin → approve Matt's request. It mints on the second approval.</div></li>
+      <li><div><span class="who">Stefano</span> Admin → approve Matt's request (any of us can). It mints right away.</div></li>
       <li><div><span class="who">Matt</span> Wallet shows $50 on hold for 2 minutes. Try paying now and watch it get blocked.</div></li>
       <li><div><span class="who">Matt</span> Once it unlocks, Pay → Georgia, $12, “Pizza 🍕”.</div></li>
       <li><div><span class="who">Matt</span> Pay → Not on Universal yet, $20. Text the link to Daniel.</div></li>
@@ -216,7 +216,7 @@
       <dt>My payment was blocked</dt><dd>Your money is probably still on hold. Check the countdown on Wallet.</dd>
       <dt>Nothing happens when I click</dt><dd>A MetaMask pop-up is probably waiting for you. Click the fox icon.</dd>
       <dt>Wrong network</dt><dd>Switch MetaMask to Arbitrum Sepolia, or click Connect wallet again.</dd>
-      <dt>My deposit is stuck at 1 of 2</dt><dd>It needs a second approver. Message Stefano, Daniel or Georgia.</dd>
+      <dt>My deposit hasn't arrived</dt><dd>It needs an approval. Ask anyone on the team to approve it on the Admin tab.</dd>
     </dl>
   </div>
 
