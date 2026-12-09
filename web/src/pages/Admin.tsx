@@ -150,7 +150,7 @@ function MintQueue({ canApprove }: { canApprove: boolean }) {
     <section className="card">
       <h2 className="font-semibold">Mint requests</h2>
       <p className="text-xs text-slate-500">
-        Each mint needs {threshold.data ?? '…'} independent approvals. In production this would be a Safe multisig signing for the
+        Each mint needs {threshold.data ?? '…'} {threshold.data === 1 ? 'approval' : 'independent approvals'}. In production this would be a Safe multisig signing for the
         partner bank after it confirms the deposit.
       </p>
       {pending.length === 0 && <p className="mt-3 text-sm text-slate-400">No pending requests.</p>}
